@@ -2,7 +2,10 @@
 
 ![Sales Pipeline Steroid](assets/hero.svg)
 
-**Deals, stages, probability-weighted forecast and the bottleneck choking your quarter — without a CRM seat fee.**
+**A weighted forecast without the CRM seat fee.**
+
+> Proof: stage probabilities, conversion snapshot, bottleneck call-out, win rate and CSV export from your own deals.
+> **Try it: open `index.html`, load the sample pipeline, find the bottleneck stage.**
 
 Free forever · one HTML file · local-first · no sign-up, no CDN, no tracking.
 
@@ -43,4 +46,3 @@ node tests/test.js
 ```
 
 Pure logic lives between `//PURE_START` and `//PURE_END` in `index.html`; the test extracts and verifies it directly — no dependencies.
-
