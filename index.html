@@ -1,0 +1,90 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sales Pipeline Steroid</title><meta name="description" content="Deals, stages, probability-weighted forecast and the bottleneck choking your quarter — without a CRM seat fee."><style>:root{--a:#ff6b9d;--d:#3d0a20}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#0b1020;color:#eef2ff;line-height:1.5}
+a{color:var(--a)}header{padding:28px 20px;background:linear-gradient(135deg,#111a38,var(--d));border-bottom:3px solid var(--a)}
+.wrap{max-width:1080px;margin:auto;padding:20px}h1{font-size:clamp(2rem,6vw,3.4rem);margin:.1em 0;line-height:1.05}.tag{font-size:1.15rem;opacity:.92;max-width:760px}
+.badge{display:inline-block;background:var(--a);color:#08101f;font-weight:800;padding:4px 10px;border-radius:999px;font-size:.8rem}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px}.card{background:#151d36;border:1px solid #2a3763;border-radius:16px;padding:18px;margin:16px 0}
+.stat{font-size:1.9rem;font-weight:900;color:var(--a)}label{display:block;font-weight:700;margin:10px 0 4px}
+input,select,textarea{width:100%;padding:11px;border-radius:10px;border:1px solid #43538a;background:#0d1430;color:#fff;font:inherit}
+button{background:var(--a);color:#08101f;border:0;padding:11px 16px;border-radius:10px;font-weight:800;cursor:pointer;margin:6px 6px 6px 0}
+button.secondary{background:#26335f;color:#fff}button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible{outline:3px solid #fff;outline-offset:2px}
+table{width:100%;border-collapse:collapse;overflow-wrap:anywhere}th,td{padding:9px;border-bottom:1px solid #2a3763;text-align:left}
+.bar{height:14px;background:#26335f;border-radius:99px;overflow:hidden}.bar i{display:block;height:100%;background:var(--a)}
+.small{opacity:.82;font-size:.92rem}.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.warn{background:#3a2a10;border:1px solid #a97b1e;padding:12px;border-radius:12px}
+@media(max-width:640px){.wrap{padding:12px}th,td{padding:7px 4px;font-size:.92rem}}
+</style></head><body>
+<header><div class="wrap"><span class="badge">FREE · MIT · LOCAL-FIRST · NO SIGN-UP</span><h1>Sales Pipeline Steroid</h1><p class="tag">Deals, stages, probability-weighted forecast and the bottleneck choking your quarter — without a CRM seat fee.</p>
+<div class="row"><button onclick="loadSample()">Load sample data</button><button class="secondary" onclick="exportJSON()">Export JSON</button>
+<label for="importFile" style="margin:0">Import JSON</label><input id="importFile" type="file" accept="application/json" style="max-width:260px" onchange="importJSON(event)"></div>
+<p class="small">Your data stays in this browser (localStorage). Nothing is uploaded. Works offline after download.</p></div></header>
+<main class="wrap">
+<section class="grid" aria-label="Key numbers"><div class="card"><div class="small">Weighted forecast</div><div class="stat" id="sWeighted">–</div></div>
+<div class="card"><div class="small">Open pipeline</div><div class="stat" id="sPipe">–</div></div>
+<div class="card"><div class="small">Win rate (closed)</div><div class="stat" id="sWin">–</div></div></section>
+<section class="card"><h2>Pipeline by stage</h2><div id="stages"></div><p id="bottle" aria-live="polite"></p></section>
+<section class="card"><h2>Deals</h2><div id="table"></div>
+<button onclick="download('pipeline.csv',toCSV(state.deals),'text/csv')">Export CSV</button></section>
+<section class="card"><h2>Add a deal</h2><form onsubmit="addDeal(event)">
+<label for="dName">Deal name</label><input id="dName" required placeholder="e.g. Annual plan">
+<label for="dCompany">Company</label><input id="dCompany" required placeholder="e.g. Northwind">
+<label for="dValue">Value ($)</label><input id="dValue" type="number" min="1" required value="24000">
+<label for="dStage">Stage</label><select id="dStage"><option>Lead</option><option>Qualified</option><option>Proposal</option><option>Negotiation</option><option>Won</option><option>Lost</option></select>
+<label for="dProb">Probability % (blank = stage default)</label><input id="dProb" type="number" min="0" max="100" placeholder="auto">
+<label for="dClose">Expected close date</label><input id="dClose" type="date">
+<button type="submit">Add deal</button></form></section>
+
+<footer class="card"><h2>Honest limits</h2><p id="limits"></p><p class="small">One free HTML file. No CDN, no tracking, no account. MIT licensed.</p></footer></main>
+<script>
+//PURE_START
+
+const STAGES=['Lead','Qualified','Proposal','Negotiation','Won','Lost'];
+const STAGE_PROB={Lead:10,Qualified:25,Proposal:50,Negotiation:75,Won:100,Lost:0};
+function weightedValue(deals){return deals.reduce((s,d)=>s+(+d.value||0)*((d.probability??STAGE_PROB[d.stage]??0)/100),0)}
+function totalPipeline(deals){return deals.filter(d=>d.stage!=='Lost').reduce((s,d)=>s+(+d.value||0),0)}
+function forecastByStage(deals){const o={};STAGES.forEach(s=>o[s]={count:0,value:0,weighted:0});
+ deals.forEach(d=>{if(!o[d.stage])o[d.stage]={count:0,value:0,weighted:0};o[d.stage].count++;o[d.stage].value+=+d.value||0;o[d.stage].weighted+=(+d.value||0)*((d.probability??STAGE_PROB[d.stage]??0)/100)});return o}
+function winRate(deals){const w=deals.filter(d=>d.stage==='Won').length,l=deals.filter(d=>d.stage==='Lost').length;return (w+l)?w/(w+l)*100:0}
+function avgDeal(deals){return deals.length?deals.reduce((s,d)=>s+(+d.value||0),0)/deals.length:0}
+function conversionRates(deals){const f=forecastByStage(deals);const open=['Lead','Qualified','Proposal','Negotiation','Won'];
+ return open.slice(0,-1).map((s,i)=>{const from=f[s].count+f[open[i+1]].count;return{from:s,to:open[i+1],rate:from?f[open[i+1]].count/from*100:0}})}
+function bottleneck(deals){if(!deals.length)return null;return conversionRates(deals).slice().sort((a,b)=>a.rate-b.rate)[0]}
+function csvEscape(v){const s=String(v??'');return /[",\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s}
+function toCSV(deals){return ['name,company,value,stage,probability,closeDate'].concat(deals.map(d=>[d.name,d.company,d.value,d.stage,d.probability??STAGE_PROB[d.stage],d.closeDate].map(csvEscape).join(','))).join('\n')}
+function validateDeal(d){return !!(d&&d.name&&d.name.trim()&&+d.value>0&&STAGES.includes(d.stage))}
+function fmtMoney(n){return '$'+new Intl.NumberFormat('en-US',{maximumFractionDigits:0}).format(+n||0)}
+
+//PURE_END
+
+let state=JSON.parse(localStorage.getItem('sales-pipeline-steroid')||'null')||{deals:[]};
+function save(){localStorage.setItem('sales-pipeline-steroid',JSON.stringify(state))}
+function loadSample(){state={deals:[
+{name:'Annual plan',company:'Northwind',value:24000,stage:'Proposal',closeDate:'2026-08-15'},
+{name:'Team rollout',company:'Helios Health',value:58000,stage:'Negotiation',closeDate:'2026-07-30'},
+{name:'Pilot',company:'Fern Labs',value:9000,stage:'Qualified',closeDate:'2026-09-01'},
+{name:'Enterprise',company:'Atlas Freight',value:120000,stage:'Lead',closeDate:'2026-10-01'},
+{name:'Starter',company:'Moss Studio',value:6000,stage:'Won',closeDate:'2026-06-20'},
+{name:'Expansion',company:'Bluepeak',value:31000,stage:'Proposal',probability:60,closeDate:'2026-08-05'},
+{name:'Annual plan',company:'Old Mill Co',value:15000,stage:'Lost',closeDate:'2026-06-10'}]};save();render()}
+function addDeal(e){e.preventDefault();const d={name:dName.value,company:dCompany.value,value:+dValue.value,stage:dStage.value,closeDate:dClose.value};
+ if(dProb.value!=='')d.probability=+dProb.value;if(!validateDeal(d))return alert('Name, positive value and stage required');state.deals.push(d);save();render();e.target.reset()}
+function setStage(i,v){state.deals[i].stage=v;delete state.deals[i].probability;save();render()}
+function delDeal(i){state.deals.splice(i,1);save();render()}
+function render(){document.getElementById('limits').textContent='A local planning tool, not a CRM: no email/calendar sync, no team sharing, no reminders, and forecasts are only as honest as your probabilities. Conversion here is a snapshot of current stage counts, not true cohort history.';
+ sWeighted.textContent=fmtMoney(weightedValue(state.deals));sPipe.textContent=fmtMoney(totalPipeline(state.deals.filter(d=>d.stage!=='Won')));
+ sWin.textContent=winRate(state.deals).toFixed(0)+'% · avg '+fmtMoney(avgDeal(state.deals));
+ const f=forecastByStage(state.deals);const max=Math.max(1,...STAGES.map(s=>f[s].value));
+ stages.innerHTML='<table><thead><tr><th>Stage</th><th>Deals</th><th>Value</th><th>Weighted</th><th></th></tr></thead><tbody>'+
+ STAGES.map(s=>`<tr><td>${s}</td><td>${f[s].count}</td><td>${fmtMoney(f[s].value)}</td><td>${fmtMoney(f[s].weighted)}</td><td style="min-width:90px"><div class="bar"><i style="width:${f[s].value/max*100}%"></i></div></td></tr>`).join('')+'</tbody></table>';
+ const b=bottleneck(state.deals);const conv=conversionRates(state.deals);
+ bottle.textContent=state.deals.length?`Conversion snapshot: ${conv.map(c=>c.from+'→'+c.to+' '+c.rate.toFixed(0)+'%').join(' · ')}. Tightest step: ${b.from}→${b.to}. Fix that step first.`:'';
+ table.innerHTML=state.deals.length?'<table><thead><tr><th>Deal</th><th>Company</th><th>Value</th><th>Stage</th><th>Prob.</th><th>Close</th><th></th></tr></thead><tbody>'+
+ state.deals.map((d,i)=>`<tr><td>${esc(d.name)}</td><td>${esc(d.company)}</td><td>${fmtMoney(d.value)}</td><td><select aria-label="Stage for ${esc(d.name)}" onchange="setStage(${i},this.value)">${STAGES.map(s=>`<option ${s===d.stage?'selected':''}>${s}</option>`).join('')}</select></td><td>${d.probability??STAGE_PROB[d.stage]}%</td><td>${esc(d.closeDate||'—')}</td><td><button class="secondary" onclick="delDeal(${i})" aria-label="Delete ${esc(d.name)}">Delete</button></td></tr>`).join('')+'</tbody></table>':'<p>No deals yet — load the sample.</p>';}
+if(!state.deals.length)loadSample();
+
+function download(name,text,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type:type||'application/json'}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),500)}
+function exportJSON(){download('sales-pipeline-steroid.json',JSON.stringify(state,null,2))}
+function importJSON(e){const f=e.target.files[0];if(!f)return;f.text().then(t=>{try{state=JSON.parse(t);save();render()}catch(x){alert('Invalid JSON file')}})}
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+render();
+</script></body></html>
