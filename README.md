@@ -4,7 +4,7 @@
 
 **Deals, stages, probability-weighted forecast and the bottleneck choking your quarter — without a CRM seat fee.**
 
-Free forever · MIT · one HTML file · local-first · no sign-up, no CDN, no tracking.
+Free forever · one HTML file · local-first · no sign-up, no CDN, no tracking.
 
 ## The problem
 
@@ -44,6 +44,3 @@ node tests/test.js
 
 Pure logic lives between `//PURE_START` and `//PURE_END` in `index.html`; the test extracts and verifies it directly — no dependencies.
 
-## Licence
-
-MIT — free for personal and commercial use. See [LICENSE](LICENSE).
